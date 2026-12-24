@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fe1b21db6534794b4cfa2997a1bb9728",
+    "content-hash": "23d776ad583231af8510b832c748e94f",
     "packages": [
         {
             "name": "fsans/fms-odata-spec-php",
-            "version": "2.0.1",
+            "version": "v2.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fsans/fms-odata-spec.git",
-                "reference": "e739fcd9955f1d9fce090fb1962ae789e0aa925e"
+                "reference": "2a4d3a9c36c27b4cda871d541ae52212d2719904"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fsans/fms-odata-spec/zipball/e739fcd9955f1d9fce090fb1962ae789e0aa925e",
-                "reference": "e739fcd9955f1d9fce090fb1962ae789e0aa925e",
+                "url": "https://api.github.com/repos/fsans/fms-odata-spec/zipball/2a4d3a9c36c27b4cda871d541ae52212d2719904",
+                "reference": "2a4d3a9c36c27b4cda871d541ae52212d2719904",
                 "shasum": ""
             },
             "require": {
@@ -40,9 +40,9 @@
             "description": "Shared PHP types and spec definitions for the Claris FileMaker Server OData API. Mirrors @fms-odata/spec-ts (npm) and fms-odata-spec (PyPI). Types + pure helpers only; no HTTP client, no validation framework.",
             "support": {
                 "issues": "https://github.com/fsans/fms-odata-spec/issues",
-                "source": "https://github.com/fsans/fms-odata-spec/tree/2.0.1"
+                "source": "https://github.com/fsans/fms-odata-spec/tree/v2.1.0"
             },
-            "time": "2026-07-10T15:51:06+00:00"
+            "time": "2026-12-08T11:09:53+00:00"
         }
     ],
     "packages-dev": [

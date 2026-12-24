@@ -167,6 +167,30 @@ The client is layered into pure request builders and an HTTP execution layer:
 Shared DTOs, enums, error classes, auth helpers, and URL literal formatting
 are sourced from `FmsOData\Spec` (the `fsans/fms-odata-spec-php` package).
 
+## Aggregation and FileMaker Server 26.1.1
+
+`aggregate()` and `groupBy()` need FMS 22.0.1+. `$count`, chaining and nested
+`$expand` need the exact point release, so check `hasFeatureRelease()`.
+
+```php
+if ($db->hasFeatureRelease('applyTransformationChaining')) {
+    $db->from('orders')->applyChain([
+        new ApplyFilterTransformation('total gt 100'),
+        new GroupByTransformation(new GroupByExpression(['region'], [new CountAggregateExpression('n')])),
+    ])->get();
+}
+
+// Nested $expand and $count inside $expand; counts arrive as `<navigation>@count`
+$db->from('orders')->expand('lines', fn ($q) => $q->count()->expand('product'))->get();
+```
+
+`filter()`, `select()` and `orderBy()` do not quote names containing spaces:
+quote them yourself, for example with `Url::quoteName()`.
+
+Custom field display names become the `$metadata` property names and response
+keys, with no mapping back to the original names. PATCH `Prefer: maxpagesize`
+limits only the response, not the number of records updated.
+
 ## FileMaker OData quirks handled
 
 - URL encoding: spaces are `%20` (not `+`), commas, `$`, `=`, `;`, `(`, `)`,
