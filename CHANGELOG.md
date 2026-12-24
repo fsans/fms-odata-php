@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Requires `fsans/fms-odata-spec-php` 2.1 or later.
+
 ### Added
 
+- **FileMaker Server 26.1.1** — `Client::hasFeatureRelease()`, and on `Query`:
+  `apply()`, `aggregate()`, `groupBy()` and `applyChain()` with `$count`
+  support. Field names containing spaces or non-ASCII characters are quoted in
+  these helpers (`Url::quoteName()`).
 - **Script execution** — `ScriptInvoker` class providing FileMaker script
   invocation at three scopes (database, entity-set, record) by name or by
   FMSID (v26+). Integrated into `Client::script()`, `Client::scriptById()`,

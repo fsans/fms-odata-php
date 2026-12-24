@@ -13,6 +13,19 @@ final class Url
         return \rawurlencode($s);
     }
 
+    /**
+     * Double-quote a field name containing spaces or non-ASCII characters, as
+     * required in query expressions. Already-quoted names are returned unchanged.
+     */
+    public static function quoteName(string $name): string
+    {
+        if (\str_starts_with($name, '"') || \preg_match('/\s|[^\x00-\x7F]/', $name) !== 1) {
+            return $name;
+        }
+
+        return '"' . $name . '"';
+    }
+
     public static function odataEncode(string $v): string
     {
         $encoded = \rawurlencode($v);
