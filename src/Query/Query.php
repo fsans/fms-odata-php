@@ -9,6 +9,15 @@ use FmsOData\Http\HttpClient;
 use FmsOData\Http\HttpRequestOptions;
 use FmsOData\Http\ResponseType;
 use FmsOData\Scripts\ScriptInvoker;
+use FmsOData\Spec\Query\AggregateExpression;
+use FmsOData\Spec\Query\AggregateTransformation;
+use FmsOData\Spec\Query\ApplyFilterTransformation;
+use FmsOData\Spec\Query\ApplyOrderByTransformation;
+use FmsOData\Spec\Query\ApplyTopTransformation;
+use FmsOData\Spec\Query\ApplyTransformation;
+use FmsOData\Spec\Query\CountAggregateExpression;
+use FmsOData\Spec\Query\GroupByTransformation;
+use FmsOData\Spec\Query\OrderByClause;
 use FmsOData\Spec\Query\QueryResult;
 use FmsOData\Spec\Query\SortDirection;
 use FmsOData\Spec\Scripts\ScriptResult;
@@ -38,6 +47,8 @@ final class Query
     private ?int $skip = null;
 
     private ?bool $count = null;
+
+    private ?string $apply = null;
 
     public function __construct(HttpClient $http, string $baseUrl, string $entitySet)
     {
@@ -126,6 +137,49 @@ final class Query
         return $this;
     }
 
+    /** Set a raw `$apply` expression (FMS 22.0.1+). */
+    public function apply(string $expression): self
+    {
+        $this->apply = $expression;
+
+        return $this;
+    }
+
+    /**
+     * Aggregate the entity set (FMS 22.0.1+; `$count` requires 26.1.1+).
+     *
+     * @param list<AggregateExpression|CountAggregateExpression> $expressions
+     */
+    public function aggregate(array $expressions): self
+    {
+        return $this->apply(self::aggregateClause($expressions));
+    }
+
+    /**
+     * Group by fields, optionally with aggregation.
+     *
+     * @param list<string> $fields
+     * @param list<AggregateExpression|CountAggregateExpression> $expressions
+     */
+    public function groupBy(array $fields, array $expressions = []): self
+    {
+        return $this->apply(self::groupByClause($fields, $expressions));
+    }
+
+    /**
+     * Chain `$apply` transformations (FMS 26.1.1+; Claris documents at most three).
+     *
+     * @param list<ApplyTransformation> $transformations
+     */
+    public function applyChain(array $transformations): self
+    {
+        if ($transformations === []) {
+            throw new \InvalidArgumentException('applyChain() requires at least one transformation');
+        }
+
+        return $this->apply(\implode('/', \array_map(self::transformationClause(...), $transformations)));
+    }
+
     public function toUrl(): string
     {
         $url = $this->baseUrl . '/' . Url::encodePathSegment($this->entitySet);
@@ -192,6 +246,52 @@ final class Query
         );
 
         return $this->http->sendJson($url, $options);
+    }
+
+    /**
+     * @param array<AggregateExpression|CountAggregateExpression> $expressions
+     */
+    private static function aggregateClause(array $expressions): string
+    {
+        $parts = \array_map(
+            static fn (AggregateExpression|CountAggregateExpression $e): string => $e instanceof CountAggregateExpression
+                ? '$count as ' . $e->alias
+                : Url::quoteName($e->field) . ' with ' . $e->function->value . ' as ' . $e->alias,
+            $expressions,
+        );
+
+        return 'aggregate(' . \implode(',', $parts) . ')';
+    }
+
+    /**
+     * @param array<string> $fields
+     * @param array<AggregateExpression|CountAggregateExpression> $expressions
+     */
+    private static function groupByClause(array $fields, array $expressions): string
+    {
+        $list = '(' . \implode(',', \array_map(Url::quoteName(...), $fields)) . ')';
+
+        return $expressions === []
+            ? "groupby({$list})"
+            : "groupby({$list}," . self::aggregateClause($expressions) . ')';
+    }
+
+    private static function transformationClause(ApplyTransformation $t): string
+    {
+        return match (true) {
+            $t instanceof AggregateTransformation => self::aggregateClause($t->expressions),
+            $t instanceof GroupByTransformation => self::groupByClause(
+                $t->expression->fields,
+                $t->expression->aggregate ?? [],
+            ),
+            $t instanceof ApplyFilterTransformation => "filter({$t->filter})",
+            $t instanceof ApplyOrderByTransformation => 'orderby(' . \implode(',', \array_map(
+                static fn (OrderByClause $o): string => Url::quoteName($o->field) . ' ' . ($o->direction->value ?? 'asc'),
+                $t->orderby,
+            )) . ')',
+            $t instanceof ApplyTopTransformation => "top({$t->count})",
+            default => throw new \InvalidArgumentException('Unknown $apply transformation: ' . $t->type()),
+        };
     }
 
     private function resolveFilter(Filter|string|\Closure $input): string
@@ -264,6 +364,10 @@ final class Query
 
         if ($this->count !== null && $this->count) {
             $params[] = ['$count', 'true'];
+        }
+
+        if ($this->apply !== null) {
+            $params[] = ['$apply', $this->apply];
         }
 
         return $params;

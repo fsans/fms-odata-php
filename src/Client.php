@@ -20,6 +20,7 @@ use FmsOData\Spec\Metadata\Metadata;
 use FmsOData\Spec\Metadata\ODataMetadata;
 use FmsOData\Spec\Versions\FMVersionInfo;
 use FmsOData\Spec\Versions\FMVersionMajor;
+use FmsOData\Spec\Versions\FMVersionParts;
 use FmsOData\Spec\Versions\Versions;
 
 /** @phpstan-consistent-constructor */
@@ -192,6 +193,20 @@ class Client
         }
 
         return Versions::hasFeature($version->value, $feature);
+    }
+
+    /**
+     * Check a capability introduced in an exact point release (major-version
+     * flags cannot express these). False if the version is unknown.
+     */
+    public function hasFeatureRelease(string $key): bool
+    {
+        $v = $this->serverVersion();
+
+        return Versions::hasFeatureRelease(
+            $v === null ? null : new FMVersionParts($v->major, $v->minor, $v->patch),
+            $key,
+        );
     }
 
     protected function resolveUrl(string $pathOrUrl): string
