@@ -5,7 +5,10 @@ All notable changes to this package are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] — 2026-12-24
+
+The 26.1.1 additions are covered by offline tests; they were not run against a
+live server with this client.
 
 Requires `fsans/fms-odata-spec-php` 2.1 or later.
 
